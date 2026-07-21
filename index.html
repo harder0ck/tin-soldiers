@@ -82,6 +82,15 @@ header{
 }
 .card:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
 .card img{width:100%;height:100%;object-fit:cover}
+.card .t{
+  position:absolute;left:0;right:0;bottom:0;padding:26px 10px 8px;
+  background:linear-gradient(180deg,transparent,rgba(20,17,12,.78));
+  color:#fff;font-size:.82rem;font-weight:500;line-height:1.3;
+}
+.card .ct{
+  position:absolute;top:8px;right:8px;padding:2px 9px;border-radius:99px;
+  background:rgba(20,17,12,.65);color:#fff;font-size:.75rem;font-weight:700;
+}
 .more{display:block;margin:36px auto 0;padding:12px 40px;border:1px solid var(--brass);color:var(--brass);background:none;border-radius:4px;font-weight:700;font-size:.95rem;cursor:pointer;transition:all .2s}
 .more:hover{background:var(--brass);color:#fff}
 
@@ -106,7 +115,16 @@ footer{border-top:1px solid var(--line);padding:24px 0;text-align:center;color:v
   align-items:center;justify-content:center;
 }
 .lb.open{display:flex}
-.lb img{max-width:92vw;max-height:88vh;border-radius:4px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.lb .stage{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:92vw}
+.lb .stage img{max-width:92vw;max-height:66vh;border-radius:4px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.lb .cap{color:#fff;text-align:center;max-width:640px}
+.lb .cap h3{font-size:1.35rem;margin-bottom:2px}
+.lb .cap p{color:rgba(255,255,255,.75);font-size:.88rem;line-height:1.45}
+.lb .cap .num{color:var(--brass);font-size:.78rem;letter-spacing:.08em;text-transform:uppercase}
+.lb .strip{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;max-width:92vw}
+.lb .strip img{width:56px;height:56px;object-fit:cover;border-radius:4px;cursor:pointer;opacity:.55;border:2px solid transparent;transition:all .15s}
+.lb .strip img.on{opacity:1;border-color:var(--brass)}
+.lb .strip img:hover{opacity:1}
 .lb .x,.lb .p,.lb .n{
   position:absolute;color:#fff;font-size:2rem;cursor:pointer;
   width:52px;height:52px;display:flex;align-items:center;justify-content:center;
@@ -139,16 +157,16 @@ footer{border-top:1px solid var(--line);padding:24px 0;text-align:center;color:v
     <p>Коллекция исторических миниатюр Алексея Барковского: от гоплитов Спарты и легионеров Рима до рыцарей, гусар и солдат мировых войн. Каждая фигурка отлита и расписана вручную.</p>
     <a class="cta" href="#catalog">Смотреть каталог</a>
     <div class="stats">
-      <div class="stat"><b id="stat-count">1200+</b><span>работ в галерее</span></div>
-      <div class="stat"><b>10</b><span>лет мастерства</span></div>
-      <div class="stat"><b>25</b><span>эпох и сюжетов</span></div>
+      <div class="stat"><b id="stat-count">550+</b><span>работ в каталоге</span></div>
+      <div class="stat"><b id="stat-photos">1300+</b><span>фотографий</span></div>
+      <div class="stat"><b>10</b><span>эпох и сюжетов</span></div>
     </div>
   </div>
 </section>
 
 <section class="catalog wrap" id="catalog">
   <h2>Каталог</h2>
-  <p class="sub">Галерея работ. Фильтры по эпохам — скоро.</p>
+  <p class="sub">Каждая карточка — отдельная фигурка или диорама. Внутри — все ракурсы и описание.</p>
   <div class="chips" id="chips" hidden></div>
   <div class="grid" id="grid"></div>
   <button class="more" id="more">Показать ещё</button>
@@ -179,46 +197,50 @@ footer{border-top:1px solid var(--line);padding:24px 0;text-align:center;color:v
 <div class="lb" id="lb">
   <button class="x" id="lb-x">✕</button>
   <button class="p" id="lb-p">‹</button>
-  <img id="lb-img" alt="">
+  <div class="stage">
+    <img id="lb-img" alt="">
+    <div class="cap">
+      <div class="num" id="lb-num"></div>
+      <h3 id="lb-title"></h3>
+      <p id="lb-desc"></p>
+    </div>
+    <div class="strip" id="lb-strip"></div>
+  </div>
   <button class="n" id="lb-n">›</button>
 </div>
 
 <script>
 document.getElementById('year').textContent = new Date().getFullYear();
 
-const CATS = {ant:'Античность', med:'Средневековье', mod:'XVI–XIX век', ww:'XX век', bust:'Бюсты', dio:'Диорамы', raw:'Белый металл', misc:'Разное'};
-let photos = [], view = [], shown = 0, activeCat = 'all';
-const PAGE = 60;
+const CATS = {vik:'Викинги', gre:'Греки', wild:'Дикий запад', kelt:'Кельты', rim:'Рим', kn:'Рыцари', mon:'Монголы', rus:'Русы', pir:'Пираты', eg:'Египет', misc:'Разное'};
+let works = [], view = [], shown = 0;
+const PAGE = 48;
 const grid = document.getElementById('grid');
 const moreBtn = document.getElementById('more');
 
-fetch('data/photos.json').then(r => r.json()).then(data => {
-  photos = data.filter(p => p.c !== 'wip');
-  document.getElementById('stat-count').textContent = photos.length;
-  document.getElementById('about-img').src = 'thumbs/' + photos[Math.floor(Math.random()*photos.length)].f;
+fetch('data/works.json').then(r => r.json()).then(data => {
+  works = data;
+  document.getElementById('stat-count').textContent = works.length;
+  document.getElementById('stat-photos').textContent = works.reduce((s,w) => s + w.p.length, 0);
+  document.getElementById('about-img').src = 'thumbs/' + works[Math.floor(Math.random()*works.length)].p[0];
   buildChips();
   applyFilter('all');
 });
 
 function buildChips(){
-  const present = new Set(photos.map(p => p.c).filter(Boolean));
-  if (!present.size) return;
   const box = document.getElementById('chips');
   box.hidden = false;
   box.innerHTML = '<div class="chip on" data-c="all">Все</div>' +
-    Object.entries(CATS).filter(([k]) => present.has(k))
-      .map(([k,v]) => `<div class="chip" data-c="${k}">${v}</div>`).join('');
+    Object.entries(CATS).map(([k,v]) => `<div class="chip" data-c="${k}">${v}</div>`).join('');
   box.querySelectorAll('.chip').forEach(ch => ch.onclick = () => {
     box.querySelectorAll('.chip').forEach(c => c.classList.remove('on'));
     ch.classList.add('on');
     applyFilter(ch.dataset.c);
   });
-  document.querySelector('.catalog .sub').textContent = 'Выберите эпоху или смотрите всё подряд.';
 }
 
 function applyFilter(cat){
-  activeCat = cat;
-  view = cat === 'all' ? photos : photos.filter(p => p.c === cat);
+  view = cat === 'all' ? works : works.filter(w => w.c === cat);
   shown = 0;
   grid.innerHTML = '';
   renderMore();
@@ -226,12 +248,15 @@ function applyFilter(cat){
 
 function renderMore(){
   const slice = view.slice(shown, shown + PAGE);
+  const base = shown;
   const frag = document.createDocumentFragment();
-  slice.forEach((p, i) => {
+  slice.forEach((w, i) => {
     const d = document.createElement('div');
     d.className = 'card';
-    d.innerHTML = `<img src="thumbs/${p.f}" loading="lazy" alt="Оловянная миниатюра">`;
-    d.onclick = () => openLb(shown + i);
+    d.innerHTML = `<img src="thumbs/${w.p[0]}" loading="lazy" alt="${w.t}">` +
+      (w.p.length > 1 ? `<span class="ct">${w.p.length} фото</span>` : '') +
+      `<span class="t">${w.t}</span>`;
+    d.onclick = () => openLb(base + i);
     frag.appendChild(d);
   });
   grid.appendChild(frag);
@@ -240,11 +265,39 @@ function renderMore(){
 }
 moreBtn.onclick = renderMore;
 
-/* lightbox */
+/* lightbox: одна работа = альбом ракурсов */
 const lb = document.getElementById('lb'), lbImg = document.getElementById('lb-img');
-let cur = 0;
-function openLb(i){ cur = i; lbImg.src = 'photos/' + view[cur].f; lb.classList.add('open'); }
-function nav(d){ cur = (cur + d + view.length) % view.length; lbImg.src = 'photos/' + view[cur].f; }
+const lbTitle = document.getElementById('lb-title'), lbDesc = document.getElementById('lb-desc');
+const lbNum = document.getElementById('lb-num'), lbStrip = document.getElementById('lb-strip');
+let curW = 0, curP = 0;
+
+function openLb(i){
+  curW = i; curP = 0;
+  const w = view[curW];
+  lbTitle.textContent = w.t;
+  lbDesc.textContent = w.d || '';
+  lbStrip.innerHTML = w.p.length > 1
+    ? w.p.map((f,j) => `<img src="thumbs/${f}" data-j="${j}" alt="">`).join('') : '';
+  lbStrip.querySelectorAll('img').forEach(im => im.onclick = e => { e.stopPropagation(); showP(+im.dataset.j); });
+  showP(0);
+  lb.classList.add('open');
+}
+function showP(j){
+  const w = view[curW];
+  curP = j;
+  lbImg.src = 'photos/' + w.p[curP];
+  lbNum.textContent = (w.p.length > 1 ? `Фото ${curP+1} из ${w.p.length} · ` : '') + (CATS[w.c] || '');
+  lbStrip.querySelectorAll('img').forEach((im,k) => im.classList.toggle('on', k === curP));
+}
+function nav(d){
+  const w = view[curW];
+  const j = curP + d;
+  if (j >= 0 && j < w.p.length) { showP(j); return; }
+  // конец альбома — переходим к соседней работе
+  const ni = (curW + (d > 0 ? 1 : -1) + view.length) % view.length;
+  openLb(ni);
+  if (d < 0) showP(view[curW].p.length - 1);
+}
 document.getElementById('lb-x').onclick = () => lb.classList.remove('open');
 document.getElementById('lb-p').onclick = () => nav(-1);
 document.getElementById('lb-n').onclick = () => nav(1);
